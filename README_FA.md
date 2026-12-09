@@ -1,6 +1,8 @@
+[🇬🇧 English Documentation](README.md)
+
 # مهارت‌های ساخت بات تلگرام — Telegram Bot Skills (Bot API 10.5)
 
-> **[English README](README.md)** • **[راهنمای نصب](docs/install.md)** • **[نصب سریع](docs/QUICK_START.txt)** • **[تغییرات (CHANGELOG)](CHANGELOG.md)** • **[گزارش بازبینی (REVIEW_REPORT)](REVIEW_REPORT.md)**
+> **[راهنمای نصب](docs/install.md)** • **[نصب سریع](docs/QUICK_START.txt)** • **[تغییرات (CHANGELOG)](CHANGELOG.md)** • **[گزارش بازبینی (REVIEW_REPORT)](REVIEW_REPORT.md)**
 
 مجموعه اسکیل‌های آماده تولید، اعتبارسنج، ابزار ارسال CLI و قالب‌های استاندارد برای ساخت بات‌های **Telegram Bot API 10.5** و میزبانی آن‌ها روی **Telegram Serverless (`tgcloud`)**.
 

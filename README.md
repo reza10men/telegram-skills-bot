@@ -1,6 +1,8 @@
+[🇮🇷 راهنمای فارسی (Persian Documentation)](README_FA.md)
+
 # Telegram Bot Skills (Bot API 10.5)
 
-> **[نسخه فارسی (Persian README)](README_FA.md)** • **[Installation Guide](docs/install.md)** • **[Changelog](CHANGELOG.md)** • **[Audit Report](REVIEW_REPORT.md)**
+> **[Installation Guide](docs/install.md)** • **[Changelog](CHANGELOG.md)** • **[Audit Report](REVIEW_REPORT.md)**
 
 Production-ready AI agent skills, validators, publishers, and templates for building **Telegram Bot API 10.5** bots and hosting them on **Telegram Serverless (`tgcloud`)**.
 
