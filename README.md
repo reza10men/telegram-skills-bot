@@ -1,251 +1,102 @@
-[🇮🇷 راهنمای فارسی (Persian Documentation)](README_FA.md)
+# Telegram Bot Skills (Bot API 10.5)
 
-# Telegram Skills Bot — Telegram Bot Skills and Serverless Toolkit
+> **[نسخه فارسی (Persian README)](README_FA.md)** • **[Installation Guide](docs/install.md)** • **[Changelog](CHANGELOG.md)** • **[Audit Report](REVIEW_REPORT.md)**
 
-Validation tools, templates, and agent skills for building Telegram bots (Bot API 10.1–10.5) — including Rich Messages, canvas mini-documents, and serverless bot backends — and hosting bot backends on Telegram serverless infrastructure.
+Production-ready AI agent skills, validators, publishers, and templates for building **Telegram Bot API 10.5** bots and hosting them on **Telegram Serverless (`tgcloud`)**.
 
-[![Telegram Bot API](https://img.shields.io/badge/Telegram_Bot_API-10.1_to_10.5-blue.svg)](https://core.telegram.org/bots/api)
-[![Platform](https://img.shields.io/badge/Platform-Claude_Code_|_OpenClaw_|_Cursor_|_Hermes-brightgreen.svg)]()
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero_External-orange.svg)]()
-[![License](https://img.shields.io/badge/License-MIT-purple.svg)]()
+> **Skill Rename Notice (December 9, 2026):** The messaging skill previously located at `skills/telegram-skills-bot/` has been renamed to **`skills/telegram-bot-messaging/`** so the skill name no longer collides with the repository slug (`reza10men/telegram-skills-bot`). See [CHANGELOG.md](CHANGELOG.md) for migration steps.
 
 ---
 
-## Overview
+## Two Companion Skills
 
-Starting with Bot API 10.1, Telegram expanded messages from 4,096-character plain text limits to 32,768-character documents with native layout components. Messages can render formatted tables, LaTeX equations, collapsible sections, in-text buttons, media carousels, and live streaming drafts.
-
-This repository packages specifications, validation scripts, and templates into two agent skills:
-- `telegram-skills-bot`: Telegram bot skills — Rich Messages UI formatting, schema validation, canvas templates, and API publishers. Rich Messages is one capability of this skill, not the whole skill.
-- `telegram-serverless`: Edge handlers, SQLite migrations, and Mini App endpoints deployed via the `tgcloud` CLI.
-
-### Capabilities
-
-- Messages accept up to 32,768 UTF-8 characters. Wrapping large tables or secondary sections inside `<details>` prevents silent truncation on desktop clients.
-- Native data tables accept boolean attributes (`bordered`, `striped`, `compact`), cell alignment, and `colspan`/`rowspan` across up to 20 columns.
-- Mathematical equations render inline using `<tg-math>` or `$...$` and as multi-line blocks using `$$...$$`.
-- Interactive buttons sit directly inside message text through `<tg-button-row>` (1 to 8 buttons per row) with `primary`, `success`, `danger`, and `link` styles. Inline and reply keyboards support the same three colours (`primary` / `success` / `danger`) via `InlineKeyboardButton.style` / `KeyboardButton.style` since Bot API 9.4 (Feb 9, 2026) — `reply_markup` is not monochrome.
-- Media galleries support swipeable carousels (`<tg-slideshow>`) and mosaic grids (`<tg-collage>`).
-- Collapsible accordions (`<details>` and `<summary>`), expandable quotes (`<blockquote expandable>`), and magazine pull quotes (`<aside>`).
-- Ephemeral live drafts stream via `sendRichMessageDraft` with animated `<tg-thinking>` blocks and finalize using `sendRichMessage`.
-- Right-to-left layout renders properly across Persian, Arabic, Hebrew, and Urdu with `"is_rtl": true`.
-- One-tap copying on mobile for crypto addresses, order IDs, and voucher codes wrapped in `<code>` or `<pre>`.
-- Serverless hosting runs bot handlers, Mini App endpoints, and managed SQLite directly on Telegram infrastructure without external servers.
-
-### What's new in Bot API 10.4 and 10.5
-
-- **Coloured inline/reply buttons (Bot API 9.4, corrected Dec 4, 2026):** `InlineKeyboardButton` and `KeyboardButton` take `style="primary" | "success" | "danger"`. Earlier versions of this skill wrongly called `reply_markup` monochrome and claimed colour required a Rich Message — that is fixed in `SKILL.md` §6.1, `references/decision_matrix.md` §4.2, `references/troubleshooting.md` §10–11 and `references/api_reference.md`. Style renders only on clients released after Feb 9, 2026.
-
-- **HTML widgets (10.4, Nov 9, 2026):** `sendWidget`, `sendSharedWidget`, `answerWidgetQuery`, `editMessageWidgetData`, `editSharedWidgetData` — a sandboxed HTML document (32,768 bytes raw / 4,096 bytes compressed) inside a message. **Blocked for general bots in production since Nov 13, 2026** (`400 INPUT_MEDIA_WIDGET_NOT_ALLOWED`); 10.5 did not restore them.
-- **Ephemeral callback-only replies (10.4):** `sendRichMessage` can reply ephemerally with only `callback_query_id`, without `receiver_user_id` or `chat_id`.
-- **Quote rich messages (10.4):** `ReplyParameters.quote_rich_texts` and `TextQuote.rich_texts`.
-- **New entity types (10.4):** `ton_address` and `bank_card_number`.
-- **Expandable block quotations (10.5, breaking):** in `blocks` mode, `RichBlockExpandableBlockQuotation` / `InputRichBlockExpandableBlockQuotation` use `blocks`, not `text`.
-- **`setMySettings` and `BotFullInfo` (10.5, Nov 22, 2026):** change bot settings from code, including `callback_query_mode`; `getMe` now returns `BotFullInfo`, not `User`.
+| Skill | Folder | Scope |
+| :--- | :--- | :--- |
+| **`telegram-bot-messaging`** | `skills/telegram-bot-messaging/` | **What your bot sends & Bot API 10.5 config:** Rich Messages (`html`, `markdown`, `blocks`), styled buttons across all 3 Telegram button systems, tables, LaTeX math, AI streaming drafts (`can_stop`/`keep_on_stop`), ephemeral replies, HTML widgets (with production fallback), `setMySettings` & `BotFullInfo`, validator (`converter.py`), and CLI publisher (`publish.py`). |
+| **`telegram-serverless`** | `skills/telegram-serverless/` | **Where your bot runs:** `tgcloud` CLI, V8 isolate handlers, Mini App serverless endpoints (`Telegram.WebApp.Serverless.call`), managed SQLite (`sdk/db`), and zero-dependency V8 Rich Message helper (`serverless_rich_lib.js`). |
 
 ---
 
-## Installation
+## Bot API 10.5 Highlights & Critical Status
 
-### Claude Code
+- **Bot Settings (`setMySettings` & `BotFullInfo`):** Programmatically configure inline mode, privacy mode, group-add permissions, `has_topic_sidebar`, and `callback_query_mode` (`message` vs `inline_message_id`). `getMe` now returns `BotFullInfo`.
+- **Rich Messages (`10.1`–`10.5`):** Up to **32,768 rendered characters**, **500 blocks**, **16 nesting levels**, **20 table columns**, and **8 buttons per `<tg-button-row>`**.
+  - *Bot API 10.5 breaking `blocks` change:* `InputRichBlockExpandableBlockQuotation` (`type: "expandable_blockquote"`) now takes `blocks: InputRichBlock[]` instead of `text`.
+  - *Unofficial UX heuristics:* Splitting above ~8,000 characters or capping at ~10 button rows are optional mobile-readability guidelines in this skill, not Telegram API limits.
+- **Three Colored Button Systems:** Rich Message buttons (`<tg-button-row>`, styles `default|primary|success|danger|link`), Inline Keyboards (`reply_markup.inline_keyboard`), and Reply Keyboards (`reply_markup.keyboard`). Both `reply_markup` systems support colored `primary`/`success`/`danger` styles since **Bot API 9.4** (they are **not** monochrome).
+- **Ephemeral Messages & New Entities (`10.4`):** Private per-user replies (`ephemeral_parameters`, optional `chat_id` when `callback_query_id` is passed), `editEphemeralMessageText` with `rich_message`, and `ton_address` / `bank_card_number` entities (27 official `RichText` types; no `iban` entity).
+- **HTML Widgets Production Status (`sendWidget`):** **Blocked for general bots in production since November 13, 2026** (`400 INPUT_MEDIA_WIDGET_NOT_ALLOWED`; **not** restored in 10.5). Keep `sendWidget` for the Telegram test server and always ship a `sendRichMessage` fallback in production.
 
-Run the setup script for your operating system from the repository root:
+---
+
+## Quick Start
+
+### 1. Install into Claude Code (or Cursor / Codex / OpenClaw)
 
 ```bash
-# Linux, macOS, or Git Bash
+# Linux / macOS / Git Bash
 bash install/install.sh
 
-# Windows (PowerShell)
+# Windows PowerShell (from repo root)
 .\install\install.ps1
 
-# Windows (Command Prompt)
+# Windows Command Prompt / double-click
 install\install.bat
 ```
 
-The installer registers both skills into `~/.claude/skills/`:
-- `telegram-skills-bot`: Telegram bot skills — Rich Messages canvas UI, formatting, validation, and templates
-- `telegram-serverless`: tgcloud deployment, V8 handlers, and SQLite schemas
-
-### Other agent environments
-
-For Cursor, Windsurf, OpenClaw, or Hermes, copy the skill directories into your environment's skill folder:
+### 2. Validate Templates Locally
 
 ```bash
-mkdir -p ~/.claude/skills
-cp -r skills/telegram-skills-bot ~/.claude/skills/
-cp -r skills/telegram-serverless ~/.claude/skills/
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/invoice_receipt.html
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/ai_streaming_draft.html --draft
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/blocks_example.json --blocks
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/widget.html --widget
 ```
 
-If you use Cursor or Windsurf rules, point `.cursor/rules` or `.windsurfrules` to `skills/telegram-skills-bot/SKILL.md`.
+### 3. Publish via CLI or Run on Telegram Serverless
 
----
-
-## Directory layout
-
-```
-.
-├── README.md
-├── README_FA.md
-├── package.py                                  # Builds distributable skill archives
-├── install/
-│   ├── install.sh                              # Bash installer
-│   ├── install.ps1                             # PowerShell installer
-│   └── install.bat                             # Windows batch installer
-├── skills/
-│   ├── telegram-skills-bot/                      # Telegram bot skills: Rich Messages canvas UI, tables, LaTeX, and validation
-│   │   ├── SKILL.md                            # Agent instructions and API spec
-│   │   ├── references/
-│   │   │   ├── api_reference.md                # Tag catalogue and TypeScript interfaces
-│   │   │   ├── decision_matrix.md              # UX friction levels and interaction patterns
-│   │   │   ├── troubleshooting.md              # Limits, client quirks, and error resolutions
-│   │   │   └── official/                       # Telegram Bot API 10.1–10.5 changelogs
-│   │   └── scripts/
-│   │       ├── converter.py                    # Pre-flight payload validator
-│   │       ├── publish.py                      # CLI publisher and streaming client
-│   │       └── templates/
-│   │           ├── invoice_receipt.html        # Billing invoice template
-│   │           ├── rates_dashboard.html        # Crypto and forex rate dashboard
-│   │           ├── coupon_card.html            # Promotional discount card
-│   │           ├── ai_streaming_draft.html     # Live draft with tg-thinking
-│   │           ├── ai_report.html              # Analytical report layout
-│   │           ├── ecommerce_product.html      # Product card with slideshow
-│   │           ├── article_fa.md               # Persian RTL article template
-│   │           ├── scientific_paper.md         # Academic paper with LaTeX
-│   │           ├── blocks_example.json         # Example blocks-mode payload
-│   │           ├── ephemeral_callback_reply.html # Ephemeral callback-only reply template
-│   │           ├── quote_rich_message.md       # Quote rich message template
-│   │           ├── ton_bank_card.html          # TON address and bank card template
-│   │           └── widget.html                 # HTML widget template
-│   │
-│   └── telegram-serverless/                    # Telegram edge hosting and SQLite backend
-│       ├── SKILL.md                            # Serverless architecture and CLI guide
-│       ├── references/
-│       │   └── serverless.md                   # Runtime specifications and API details
-│       └── templates/
-│           ├── serverless_rich_lib.js          # Shared helper module
-│           └── starter/                        # Project starter with schema and message handler
-└── docs/                                       # Additional guides and historical notes
-```
-
----
-
-## CLI and scripts
-
-The scripts in `skills/telegram-skills-bot/scripts/` rely solely on the Python standard library (`urllib.request`) and do not require external packages.
-
-### Pre-flight validation
-
-Validate markup, character counts, table limits, and tag legality before sending:
-
-```bash
-# Validate a permanent rich message
-python skills/telegram-skills-bot/scripts/converter.py skills/telegram-skills-bot/scripts/templates/invoice_receipt.html
-
-# Validate an ephemeral streaming draft (allows <tg-thinking>)
-python skills/telegram-skills-bot/scripts/converter.py skills/telegram-skills-bot/scripts/templates/ai_streaming_draft.html --draft
-```
-
-### CLI publishing
-
-Use `publish.py` to send messages, stream drafts, edit messages, or react:
-
-```bash
-# Send a permanent rich message
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "@channel_or_chat_id" -f skills/telegram-skills-bot/scripts/templates/invoice_receipt.html
-
-# Stream an ephemeral draft (30-second TTL)
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "123456789" -f skills/telegram-skills-bot/scripts/templates/ai_streaming_draft.html --draft --draft-id 101
-
-# Edit an existing message
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "123456789" -f skills/telegram-skills-bot/scripts/templates/rates_dashboard.html --edit 98765
-
-# Send an emoji reaction
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "123456789" -m 98765 --react "👍"
-```
-
-### Python helper
-
-You can also import the helper functions into your own Python scripts:
-
-```python
-import sys
-sys.path.append("skills/telegram-skills-bot/scripts")
-from publish import send_telegram_rich_message
-
-response = send_telegram_rich_message(
-    bot_token="YOUR_BOT_TOKEN",
-    chat_id=123456789,
-    content="<h1>Order Confirmation</h1><p>Your payment has been processed.</p>",
-    content_type="html",
-    is_rtl=False,
-)
-print("Delivered:", response.get("ok"))
-```
-
----
-
-## Telegram serverless deployment
-
-For stateful bots, Mini App backends, or token-by-token AI streaming without managing a VPS, you can host your code directly on Telegram edge infrastructure. Detailed runtime specifications are available in [skills/telegram-serverless/references/serverless.md](skills/telegram-serverless/references/serverless.md).
-
-### Quick start with tgcloud
-
-1. Enable Serverless in [@BotFather](https://t.me/BotFather) (`/mybots` -> Bot Settings -> Serverless -> Turn On), then copy the CLI access token from `CLI Access`.
-2. Scaffold a project (requires Node.js 18+):
-   ```bash
-   npm create @tgcloud/bot my-bot
-   cd my-bot
-   ```
-3. Authenticate the CLI:
-   ```bash
-   npx tgcloud login
-   ```
-4. Copy the rich message helper into your project:
-   ```bash
-   cp ../skills/telegram-serverless/templates/serverless_rich_lib.js tgcloud/lib/rich.js
-   ```
-5. Test handlers locally, then deploy:
-   ```bash
-   npx tgcloud run handlers/message '{ "chat": { "id": 1 }, "text": "hi" }'
-   npx tgcloud push
-   npx tgcloud migrate
-   ```
-
-### Local CLI vs Serverless runtime
-
-| Operation | CLI script | Serverless handler |
+| Workflow | Best For | Entry Point |
 | :--- | :--- | :--- |
-| Send rich message | `publish.py -f file.html` | `api.sendRichMessage({ chat_id, rich_message })` |
-| Stream draft | `publish.py --draft --draft-id 101` | `api.sendRichMessageDraft({ chat_id, draft_id, rich_message })` |
-| Edit message | `publish.py --edit 98765` | `api.editMessageText({ chat_id, message_id, rich_message })` |
-| Emoji reaction | `publish.py -m 98765 --react "👍"` | `api.setMessageReaction({ chat_id, message_id, reaction: [...] })` |
+| **CLI Publisher (`publish.py`)** | Testing templates, CI announcements, one-off broadcasts, `setMySettings` | `skills/telegram-bot-messaging/scripts/publish.py` |
+| **Telegram Serverless (`tgcloud`)** | Always-on bots, webhooks, Mini App endpoints, managed SQLite | `skills/telegram-serverless/templates/starter/` + `serverless_rich_lib.js` |
 
-### Serverless runtime notes
+### 4. Build Distributable Skill Archives
 
-- Handlers execute in isolated V8 environments without filesystem access or third-party npm modules.
-- Local imports require explicit `.js` extensions (for example, `import { rich } from '../lib/rich.js'`).
-- The colocated SQLite database is accessed via async SDK calls (`await db.query(...)`).
-- The database schema DSL does not support foreign key declarations (`.references()` will throw an error).
-- Outbound streaming responses (`fetch` with `res.body`) pipe into `sendRichMessageDraft` loops without hitting message edit rate limits.
+```bash
+python3 package.py
+# Produces dist/telegram-bot-messaging-skill.zip and dist/telegram-serverless-skill.zip
+```
 
 ---
 
-## Rules and API constraints
+## Bundled Templates (13 Verified Examples)
 
-Telegram rejects payloads with HTTP 400 if any of these formatting rules are violated:
+Located in `skills/telegram-bot-messaging/scripts/templates/`:
+- **HTML Rich Messages:** `invoice_receipt.html`, `ecommerce_product.html`, `coupon_card.html`, `rates_dashboard.html`, `ai_report.html`, `ephemeral_callback_reply.html`, `ton_bank_card.html`
+- **Streaming Draft (`--draft`):** `ai_streaming_draft.html`
+- **Markdown Rich Messages:** `article_fa.md`, `scientific_paper.md`, `quote_rich_message.md`
+- **JSON Blocks AST (`--blocks`):** `blocks_example.json`
+- **HTML Widget (`--widget`, test server only):** `widget.html`
 
-- Supply exactly one payload field in `InputRichMessage`: either `html`, `markdown`, or `blocks`. Combining multiple formats causes an immediate error.
-- Use `<tg-button>` nested within `<tg-button-row>`. The generic HTML `<button>` tag is not recognized. Limit rows to at most 8 buttons. Keeping messages to at most 10 button rows is recommended for readability — there is no official row limit.
-- Restrict `<tg-thinking>` to ephemeral drafts sent via `sendRichMessageDraft`. Permanent messages through `sendRichMessage` reject this tag.
-- Apply `style="link"` only to `type="callback_data"` buttons. It is not supported on `url` or `web_app` buttons.
-- Use standard boolean attributes for tables (`<table bordered striped compact>`). Tables allow up to 20 columns.
-- Keep in mind that `type="web_app"` buttons function only in 1-on-1 private bot chats, not in channels or supergroups.
-- Wrap long tables or supplementary text in `<details>` blocks to keep initial message size below roughly 8,000 characters. While the API accepts up to 32,768 characters, desktop clients may silently clip larger uncollapsed messages.
-- Always set `"is_rtl": true` when publishing content in Persian, Arabic, Hebrew, or Urdu.
-- Escape user-supplied data (`&`, `<`, `>`, `"`) before inserting it into HTML strings to prevent broken markup or unintentional button injection.
+---
+
+## Repository Structure
+
+```text
+telegram-skills-bot/
+├── skills/
+│   ├── telegram-bot-messaging/   # SKILL.md, references/, scripts/, templates/
+│   └── telegram-serverless/      # SKILL.md, references/serverless.md, templates/
+├── install/                      # install.sh, install.ps1, install.bat
+├── docs/                         # install.md, QUICK_START.txt, Rich Messages.md, plans/
+├── package.py                    # Builds dist/*-skill.zip archives
+├── CHANGELOG.md                  # Release history & migration notes
+├── REVIEW_REPORT.md              # Full Bot API 10.5 audit & overhaul report
+└── LICENSE                       # MIT License
+```
 
 ---
 
 ## License
 
-This project is licensed under the MIT License.
+MIT — see [LICENSE](LICENSE).

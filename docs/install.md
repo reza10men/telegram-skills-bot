@@ -1,44 +1,37 @@
----
-name: telegram-skills-bot-install
-description: Install and configure telegram-skills-bot skill into Claude Code, Hermes, Cursor, Codex, and other AI agent environments.
----
+# Installation & Setup: Telegram Bot Skills
 
-# Installation & Setup: Telegram Skills Bot
+This guide explains how to install and configure both skills in this repository (**`telegram-bot-messaging`** and **`telegram-serverless`**) across AI agent environments including **Claude Code**, **Cursor**, **Windsurf**, **Codex**, **OpenClaw**, and **Hermes Agent**.
 
-This guide explains how to install, register, and configure the `telegram-skills-bot` skill across AI agent environments including **Claude Code**, **Cursor**, **Codex**, and **Hermes Agent**.
+> **Migration note:** In December 2026, `skills/telegram-skills-bot/` was renamed to `skills/telegram-bot-messaging/` so the skill name no longer collides with the repository name. If you installed an earlier version, remove `~/.claude/skills/telegram-skills-bot/` after installing the updated skills.
 
 ---
 
 ## 1. Global Installation in Claude Code (Recommended)
 
-Claude Code automatically discovers skills located in `~/.claude/skills/` across all projects and sessions.
+Claude Code automatically discovers skills located in `~/.claude/skills/` across all projects.
 
-### Automated 1-Click Installation:
+### Automated 1-Click Installation
 
-- **Windows:**  
-  Double-click `install.bat` (or run `.\install.ps1` in PowerShell).
-
-- **Linux / macOS / Git Bash:**  
+- **Windows:** Double-click `install\install.bat` (or run `.\install\install.ps1` in PowerShell from the repository root).
+- **Linux / macOS / Git Bash:**
   ```bash
   bash install/install.sh
   ```
 
-This automatically installs both specialized skills:
-1. `telegram-skills-bot`: Telegram bot skills — Rich Messages canvas UI, tables, LaTeX, buttons, AI drafts, and API publishers.
-2. `telegram-serverless`: tgcloud CLI, V8 handlers, endpoints, SQLite database.
+This installs both companion skills:
+1. **`telegram-bot-messaging`** — Bot API 10.5 messaging: Rich Messages (HTML/Markdown/JSON blocks), styled buttons across all 3 Telegram button systems, AI streaming drafts, ephemeral replies, widgets (with production fallback), `setMySettings`/`BotFullInfo`, validator, and CLI publisher.
+2. **`telegram-serverless`** — `tgcloud` CLI, V8 isolate handlers, Mini App serverless endpoints, and managed SQLite.
 
-### Manual Installation:
-
-Copy each skill directory into your user-level skills folder:
+### Manual Installation
 
 ```bash
 # Linux / macOS:
 mkdir -p ~/.claude/skills
-cp -r skills/telegram-skills-bot ~/.claude/skills/
+cp -r skills/telegram-bot-messaging ~/.claude/skills/
 cp -r skills/telegram-serverless ~/.claude/skills/
 
 # Windows (PowerShell):
-Copy-Item -Recurse -Force skills\telegram-skills-bot "$HOME\.claude\skills\"
+Copy-Item -Recurse -Force skills\telegram-bot-messaging "$HOME\.claude\skills\"
 Copy-Item -Recurse -Force skills\telegram-serverless "$HOME\.claude\skills\"
 ```
 
@@ -46,39 +39,33 @@ Copy-Item -Recurse -Force skills\telegram-serverless "$HOME\.claude\skills\"
 
 ## 2. Project-Level Installation in Claude Code
 
-To scope this skill specifically to a single repository or project, run the following from inside `skills/telegram-skills-bot/`:
+Run from the repository root to scope the skills to a single project:
 
 ```bash
-mkdir -p .claude/skills/telegram-skills-bot
-cp -r SKILL.md scripts references .claude/skills/telegram-skills-bot/
+mkdir -p .claude/skills
+cp -r skills/telegram-bot-messaging .claude/skills/
+cp -r skills/telegram-serverless .claude/skills/
 ```
 
 ---
 
 ## 3. Cursor & Windsurf Integration
 
-Copy the instructions from `SKILL.md` into your project rules:
-- **Cursor:** `.cursor/rules/telegram-skills-bot.mdc`
+Copy the instructions from `skills/telegram-bot-messaging/SKILL.md` (and optionally `skills/telegram-serverless/SKILL.md`) into your project rules:
+- **Cursor:** `.cursor/rules/telegram-bot-messaging.mdc`
 - **Windsurf:** `.windsurfrules`
-
-This ensures the coding assistant respects Telegram Rich Messages limits, tag legality, table bounds, and formatting rules.
 
 ---
 
 ## 4. OpenClaw Agent Installation
 
-To install this skill in OpenClaw environments:
-
 ```bash
-# Using openclaw CLI registry:
-openclaw skill install telegram-skills-bot
-
-# Or manually into your OpenClaw workspace:
-mkdir -p ~/.openclaw/workspace/skills/telegram-skills-bot
-cp -r SKILL.md scripts references ~/.openclaw/workspace/skills/telegram-skills-bot/
+mkdir -p ~/.openclaw/workspace/skills
+cp -r skills/telegram-bot-messaging ~/.openclaw/workspace/skills/
+cp -r skills/telegram-serverless ~/.openclaw/workspace/skills/
 ```
 
-Ensure `channels.telegram.capabilities.inlineButtons` is configured in your `openclaw.json`:
+Ensure `channels.telegram.capabilities.inlineButtons` is configured in `openclaw.json`:
 ```json
 {
   "channels": {
@@ -93,15 +80,15 @@ Ensure `channels.telegram.capabilities.inlineButtons` is configured in your `ope
 
 ---
 
-## 5. Bot API Credentials Setup (Optional for Publishing)
+## 5. Bot API Credentials Setup (Optional for CLI Publishing)
 
-To enable direct publishing from the command line or within scripts via `scripts/publish.py`, run the following from inside `skills/telegram-skills-bot/`:
+To publish directly via `scripts/publish.py`, run from `skills/telegram-bot-messaging/`:
 
 ```bash
 cp .env.example .env
 ```
 
-Set your credentials:
+Set your credentials in `.env` (never commit `.env`):
 ```bash
 TELEGRAM_BOT_TOKEN=your_bot_token_here
 TELEGRAM_CHAT_ID="@your_channel_or_chat_id"
@@ -111,37 +98,30 @@ TELEGRAM_CHAT_ID="@your_channel_or_chat_id"
 
 ## 6. Telegram Serverless Deployment (Optional)
 
-To run the bot backend on Telegram's infrastructure rather than a VPS, you need the `tgcloud` CLI instead of `publish.py`. Prerequisites: **Node.js 18+**, and **Serverless enabled in @BotFather** (bot → Serverless → on), which unlocks the CLI access token.
+Prerequisites: **Node.js 18+** and **Serverless enabled in @BotFather** (bot → Serverless → on).
 
 ```bash
-# Scaffold a project (installs the CLI locally into it)
 npm create @tgcloud/bot my-bot
 cd my-bot
-
-# Link the project to your bot — CLI access token, NOT the bot API token
 npx tgcloud login
-
-# Drop in the Rich Message helpers (encodes SKILL.md §2 rules as runtime assertions)
-# Run from inside the scaffolded project, with this repo as its parent folder:
 cp ../skills/telegram-serverless/templates/serverless_rich_lib.js tgcloud/lib/rich.js
-
-# Test locally without deploying, then deploy
 npx tgcloud run handlers/message '{ chat: { id: 1 }, text: "hi" }'
 npx tgcloud push
-npx tgcloud migrate      # only when schema.js changed
+npx tgcloud migrate
 ```
 
-Full command reference, database model, Mini App hosting, and limits: [references/serverless.md](../skills/telegram-serverless/references/serverless.md).
+Full reference: [skills/telegram-serverless/references/serverless.md](../skills/telegram-serverless/references/serverless.md).
 
 ---
 
 ## 7. Verification & Health Check
 
-Test the converter and validator on the bundled templates (run from the repository root):
+Run from the repository root:
 
 ```bash
-python skills/telegram-skills-bot/scripts/converter.py skills/telegram-skills-bot/scripts/templates/invoice_receipt.html
-python skills/telegram-skills-bot/scripts/converter.py skills/telegram-skills-bot/scripts/templates/ai_streaming_draft.html --draft
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/invoice_receipt.html
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/ai_streaming_draft.html --draft
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/blocks_example.json --blocks
 ```
 
-If the validator outputs `Overall Status: ✅ VALID & STANDARD`, the skill is fully functional.
+All three commands should exit `0` with `Overall Status: ✅ VALID`.

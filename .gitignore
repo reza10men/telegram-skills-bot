@@ -6,14 +6,18 @@ avatar.jpg
 *.key
 .env
 
-# Local agent caches
+# Local agent & CLI caches
 .claude/
+.tgcloud/
 
 # Python bytecode & cache
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+
+# Node / JS artifacts
+node_modules/
 
 # Operating system files
 .DS_Store

@@ -1,226 +1,102 @@
-[🇬🇧 English Documentation](README.md)
+# مهارت‌های ساخت بات تلگرام — Telegram Bot Skills (Bot API 10.5)
 
-# اسکیل‌های بات تلگرام (telegram-skills-bot) و ابزار سرورلس (Bot API 10.1–10.5)
+> **[English README](README.md)** • **[راهنمای نصب](docs/install.md)** • **[نصب سریع](docs/QUICK_START.txt)** • **[تغییرات (CHANGELOG)](CHANGELOG.md)** • **[گزارش بازبینی (REVIEW_REPORT)](REVIEW_REPORT.md)**
 
-مجموعه‌ای از اسکیل‌های ایجنت، اسکریپت‌های اعتبارسنجی و قالب‌های کاربردی برای ساخت بات‌های تلگرام (Bot API 10.1–10.5) و استقرار بات روی زیرساخت سرورلس تلگرام (`tgcloud`). پیام‌های ساخت‌یافته تلگرام (Rich Messages) یکی از قابلیت‌های این اسکیل است، نه کل آن.
+مجموعه اسکیل‌های آماده تولید، اعتبارسنج، ابزار ارسال CLI و قالب‌های استاندارد برای ساخت بات‌های **Telegram Bot API 10.5** و میزبانی آن‌ها روی **Telegram Serverless (`tgcloud`)**.
 
----
-
-## معرفی
-
-تلگرام از نسخه Bot API 10.1 سقف پیام‌ها را از ۴۰۹۶ کاراکتر متن ساده به ۳۲۷۶۸ کاراکتر برای اسناد ساخت‌یافته افزایش داده است. در این ساختار جدید، پیام‌ها دیگر به متن ساده و بولد یا ایتالیک محدود نیستند؛ امکان درج جدول، فرمول ریاضی لاتک، بخش‌های بازشونده (آکاردئون)، دکمه‌های تعاملی داخل متن، اسلایدرهای تصویری و پیش‌نویس‌های استریم زنده (مشابه خروجی هوش مصنوعی) وجود دارد.
-
-این مخزن دو اسکیل آماده برای ایجنت‌های هوش مصنوعی (مانند Claude Code، Cursor، Windsurf، OpenClaw و Hermes) و ابزارهای خط فرمان برای کار مستقیم با این قابلیت‌ها فراهم می‌کند:
-- `telegram-skills-bot`: اسکیل‌های بات تلگرام — قالب‌های پیام‌های ساخت‌یافته (Rich Messages)، اعتبارسنجی تگ‌ها و محدودیت‌ها، و اسکریپت ارسال به API.
-- `telegram-serverless`: توسعه و استقرار هندلرها و پایگاه داده SQLite روی زیرساخت لبه‌ی تلگرام با ابزار `tgcloud`.
+> **اطلاعیه تغییر نام اسکیل (۹ دسامبر ۲۰۲۶):** اسکیل پیام‌رسانی که پیش‌تر در `skills/telegram-skills-bot/` قرار داشت به **`skills/telegram-bot-messaging/`** تغییر نام داده است تا با نام مخزن (`reza10men/telegram-skills-bot`) تداخل نداشته باشد. راهنمای مهاجرت در [CHANGELOG.md](CHANGELOG.md) آمده است.
 
 ---
 
-## قابلیت‌های اصلی
+## دو اسکیل مکمل
 
-- **سقف ۳۲۷۶۸ کاراکتر**: متن‌های طولانی را بدون شکستن به چند پیام مجزا ارسال کنید. در کلاینت‌های دسکتاپ برای متن‌های بزرگ‌تر از ۸۰۰۰ کاراکتر بهتر است از بخش‌های تاشو (`<details>`) استفاده کنید تا جلوی برش خودکار متن در نمایش گرفته شود.
-- **جدول داده‌ای (`<table>`)**: تعریف جدول با ویژگی‌های استایل مانند `bordered`، `striped`، `compact` و ادغام سطر و ستون (`colspan`/`rowspan`) تا حداکثر ۲۰ ستون.
-- **فرمول‌های ریاضی و LaTeX**: رندر فرمول‌های درون‌متنی با `<tg-math>` یا `$..$` و بلوک‌های مستقل ریاضی با `$$..$$`.
-- **دکمه‌های درون‌متنی (`<tg-button-row>`)**: قرار دادن دکمه‌ها در ردیف‌های ۱ تا ۸ تایی در متن با رنگ‌بندی‌های `primary`، `success`، `danger` و `link`. دکمه‌های اینلاین و ریپلای هم از Bot API 9.4 (۹ فوریه ۲۰۲۶) با فیلد `style` همین سه رنگ (`primary` / `success` / `danger`) را دارند — `reply_markup` تک‌رنگ نیست.
-- **آلبوم چندرسانه‌ای**: نمایش عکس و ویدیو به شکل اسلایدر (`<tg-slideshow>`) یا چیدمان موزاییکی (`<tg-collage>`).
-- **بخش‌های تاشو و آکاردئون**: مخفی‌سازی متن‌های تکمیلی با `<details>` و `<summary>` و نقل‌قول‌های بازشونده با `<blockquote expandable>`.
-- **پیش‌نویس استریم زنده**: ارسال پیش‌نویس موقت با متد `sendRichMessageDraft` همراه با انیمیشن تفکر (`<tg-thinking>`) با مهلت انقضای ۳۰ ثانیه‌ای، و سپس ثبت پیام نهایی با `sendRichMessage`.
-- **راست‌چین کامل (RTL)**: چیدمان تمیز متون فارسی، عربی و عبری با فعال‌سازی پرچم `"is_rtl": true`.
-- **کپی سریع با لمس**: کپی مستقیم آدرس‌های کریپتو، شناسه‌های تراکنش و کدهای تخفیف محصور در `<code>` یا `<pre>` روی موبایل.
-- **بک‌اند سرورلس**: اجرای مستقیم لاجیک بات، اندپوینت‌های مینی‌اپ و پایگاه داده محلی SQLite بدون نیاز به راه‌اندازی سرور اختصاصی یا VPS.
+| اسکیل | پوشه | کاربرد |
+| :--- | :--- | :--- |
+| **`telegram-bot-messaging`** | `skills/telegram-bot-messaging/` | **آنچه بات ارسال می‌کند و تنظیمات Bot API 10.5:** پیام‌های غنی (`html`، `markdown`، `blocks`)، دکمه‌های رنگی در هر ۳ سیستم دکمه تلگرام، جداول، فرمول‌های LaTeX، استریم زنده AI (`can_stop`/`keep_on_stop`)، پاسخ‌های موقت (Ephemeral)، ویجت‌های HTML (همراه با جایگزین تولید)، `setMySettings` و `BotFullInfo`، اعتبارسنج (`converter.py`) و ناشر CLI (`publish.py`). |
+| **`telegram-serverless`** | `skills/telegram-serverless/` | **محل اجرای بات:** ابزار `tgcloud` CLI، هندلرهای ایزوله V8، اندپوینت‌های Mini App (`Telegram.WebApp.Serverless.call`)، دیتابیس مدیریت‌شده SQLite (`sdk/db`) و کتابخانه بدون وابستگی پیام غنی (`serverless_rich_lib.js`). |
 
 ---
 
-## تازه‌های Bot API ۱۰.۴ و ۱۰.۵
+## ویژگی‌های کلیدی Bot API 10.5 و وضعیت تولید
 
-- **ویجت HTML (۱۰.۴):** متدهای `sendWidget` و دوستان — سند HTML سندباکس‌شده داخل پیام. **از ۱۳ نوامبر ۲۰۲۶ برای ربات‌های معمولی در پروداکشن بسته است** (`INPUT_MEDIA_WIDGET_NOT_ALLOWED`) و ۱۰.۵ هم برش نگردانده.
-- **ریپلای ephemeral فقط با callback (۱۰.۴):** بدون `receiver_user_id` و `chat_id`.
-- **کوت کردن ریچ‌مسیج (۱۰.۴):** `quote_rich_texts`.
-- **نقل‌قول بازشونده (۱۰.۵، breaking):** در حالت `blocks` به‌جای `text` از `blocks` استفاده کنید.
-- **`setMySettings` و `BotFullInfo` (۱۰.۵):** تنظیمات ربات از کد، و `getMe` حالا `BotFullInfo` برمی‌گرداند نه `User`.
+- **تنظیمات بات (`setMySettings` و `BotFullInfo`):** تنظیم برنامه‌نویسی حالت اینلاین، حریم خصوصی، عضویت در گروه‌ها، `has_topic_sidebar` و `callback_query_mode` (`message` یا `inline_message_id`). متد `getMe` اکنون `BotFullInfo` برمی‌گرداند.
+- **پیام‌های غنی (`10.1` تا `10.5`):** حداکثر **۳۲٬۷۶۸ کاراکتر رندر شده**، **۵۰۰ بلوک**، **۱۶ سطح تودرتویی**، **۲۰ ستون جدول** و **۸ دکمه در هر `<tg-button-row>`**.
+  - *تغییر ناسازگار Bot API 10.5 در حالت `blocks`:* نوع `InputRichBlockExpandableBlockQuotation` (`type: "expandable_blockquote"`) اکنون به جای `text` فیلد `blocks: InputRichBlock[]` دریافت می‌کند.
+  - *پیشنهادهای غیررسمی تجربه کاربری:* تقسیم پیام‌های بالای ~۸٬۰۰۰ کاراکتر یا محدود کردن به ~۱۰ ردیف دکمه صرفاً راهنمای خوانایی موبایل این اسکیل هستند و محدودیت رسمی تلگرام نیستند.
+- **هر سه سیستم دکمه رنگی هستند:** دکمه‌های پیام غنی (`<tg-button-row>` با استایل‌های `default|primary|success|danger|link`)، کیبورد اینلاین (`reply_markup.inline_keyboard`) و کیبورد ریپلای (`reply_markup.keyboard`). هر دو سیستم `reply_markup` از **Bot API 9.4** از استایل‌های رنگی `primary`/`success`/`danger` پشتیبانی می‌کنند (تک‌رنگ نیستند).
+- **پیام‌های موقت و موجودیت‌های جدید (`10.4`):** پاسخ خصوصی به کاربر در گروه (`ephemeral_parameters`؛ در صورت ارسال `callback_query_id` فیلد `chat_id` اختیاری است)، `editEphemeralMessageText` با `rich_message` و موجودیت‌های `ton_address` و `bank_card_number` (۲۷ نوع رسمی `RichText`؛ موجودیت `iban` وجود ندارد).
+- **وضعیت تولید ویجت‌های HTML (`sendWidget`):** از **۱۳ نوامبر ۲۰۲۶** برای بات‌های عادی در محیط تولید **مسدود است** (`400 INPUT_MEDIA_WIDGET_NOT_ALLOWED`؛ در نسخه **10.5 نیز بازنگشته است**). از `sendWidget` فقط در سرور تست استفاده کنید و در تولید همیشه جایگزین `sendRichMessage` قرار دهید.
 
 ---
 
-## نصب سریع اسکیل‌ها
+## شروع سریع
 
-برای افزودن این قابلیت‌ها به محیط کاربری ایجنت هوش مصنوعی، اسکریپت‌های موجود در پوشه `install/` را متناسب با سیستم‌عامل خود اجرا کنید:
+### ۱. نصب در Claude Code (یا Cursor / Codex / OpenClaw)
 
 ```bash
-# لینوکس، مک‌او‌اس یا Git Bash
+# لینوکس / مک / Git Bash
 bash install/install.sh
 
-# ویندوز (PowerShell)
+# ویندوز PowerShell (از ریشه مخزن)
 .\install\install.ps1
 
-# ویندوز (Command Prompt)
+# ویندوز Command Prompt یا دوبار کلیک
 install\install.bat
 ```
 
-این دستورات دو اسکیل زیر را در مسیر `~/.claude/skills/` رجیستر می‌کنند:
-- `telegram-skills-bot`
-- `telegram-serverless`
+### ۲. اعتبارسنجی محلی قالب‌ها
 
-اگر از ادیتورها یا ابزارهای دیگری مثل Cursor یا Windsurf استفاده می‌کنید، می‌توانید این دو پوشه را مستقیماً در مسیر اسکیل‌های ابزار خود کپی کنید یا فایل `skills/telegram-skills-bot/SKILL.md` را به فایل قوانین پروژه‌تان (`.cursor/rules` یا `.windsurfrules`) اضافه نمایید.
-
----
-
-## ساختار پوشه‌ها و قالب‌های آماده
-
-```
-.
-├── README.md                                   # مستندات انگلیسی
-├── README_FA.md                                # مستندات فارسی
-├── package.py                                  # اسکریپت ساخت پکیج‌های زیپ اسکیل‌ها
-├── install/                                    # اسکریپت‌های نصب خودکار
-├── skills/
-│   ├── telegram-skills-bot/                      # اسکیل‌های بات تلگرام: طراحی، اعتبارسنجی و ارسال پیام‌های غنی
-│   │   ├── SKILL.md                            # راهنمای ایجنت و مشخصات فنی تگ‌ها
-│   │   ├── references/                         # راهنماهای جامع، ماتریس تصمیم و خطایابی
-│   │   └── scripts/
-│   │       ├── converter.py                    # بررسی‌کننده ساختار پیش از ارسال
-│   │       ├── publish.py                      # اسکریپت خط فرمان ارسال پیام و استریم
-│   │       └── templates/                      # قالب‌های آماده کاربردی
-│   │
-│   └── telegram-serverless/                    # معماری سرورلس تلگرام و دیتابیس
-│       ├── SKILL.md                            # دستورالعمل معماری سرورلس و CLI
-│       ├── references/                         # مشخصات رانتایم سرورلس و متدهای API
-│       └── templates/
-│           ├── serverless_rich_lib.js          # کتابخانه کمکی تولید پیام در سرورلس
-│           └── starter/                        # پروژه اولیه به همراه شمای دیتابیس و هندلر پیام
+```bash
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/invoice_receipt.html
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/ai_streaming_draft.html --draft
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/blocks_example.json --blocks
+python3 skills/telegram-bot-messaging/scripts/converter.py skills/telegram-bot-messaging/scripts/templates/widget.html --widget
 ```
 
-### قالب‌های موجود در `templates/`
+### ۳. ارسال با CLI یا اجرا روی Telegram Serverless
 
-در مسیر `skills/telegram-skills-bot/scripts/templates/` چند نمونه قالب آماده قرار دارد که می‌توانید برای کاربردهای مختلف از آن‌ها استفاده کنید:
-
-| فایل قالب | کاربرد | اجزای شاخص استفاده‌شده |
+| روش | مناسب برای | نقطه شروع |
 | :--- | :--- | :--- |
-| `invoice_receipt.html` | فاکتور مالی و تایید سفارش | جدول اقلام خرید، وضعیت تراکنش، کادر پیگیری |
-| `rates_dashboard.html` | داشبورد قیمت ارز و رمزارز | جدول ریتمیک، ستون‌های درصد تغییر، برچسب زمان |
-| `coupon_card.html` | بن و کارت تخفیف | کد تخفیف قابل کپی، دکمه‌های خرید و شرایط استفاده در بخش تاشو |
-| `ai_streaming_draft.html` | پیش‌نویس پاسخ استریم هوش مصنوعی | بلوک انیمیشنی `<tg-thinking>` و متغیرهای موقت |
-| `ai_report.html` | گزارش تحلیلی داده‌ها | عنوان‌بندی، جدول آماری، نمودار ساده، نکات برجسته |
-| `ecommerce_product.html` | کارت معرفی محصول فروشگاهی | اسلایدر عکس، جدول مشخصات فنی، دکمه افزودن به سبد |
-| `article_fa.md` | مقاله بلند فارسی (RTL) | راست‌چین کامل، فرمول‌های ریاضی، پی‌نوشت‌ها |
-| `scientific_paper.md` | مقاله علمی و تخصصی | فرمول‌های محاسباتی LaTeX، جداول داده، ساختار آکادمیک |
-| `blocks_example.json` | نمونه پیام در حالت blocks | ساختار blocks |
-| `ephemeral_callback_reply.html` | ریپلای موقت فقط با callback | ریپلای ephemeral بدون chat_id |
-| `quote_rich_message.md` | کوت کردن ریچ‌مسیج | نقل‌قول با محتوای غنی |
-| `ton_bank_card.html` | آدرس TON و شماره کارت بانکی | موجودیت‌های `ton_address` و `bank_card_number` |
-| `widget.html` | قالب ویجت HTML | سند HTML داخل پیام |
+| **ناشر CLI (`publish.py`)** | تست قالب‌ها، اعلان‌های CI، ارسال سریع، `setMySettings` | `skills/telegram-bot-messaging/scripts/publish.py` |
+| **Telegram Serverless (`tgcloud`)** | بات‌های دائمی، وب‌هوک، اندپوینت‌های Mini App، SQLite | `skills/telegram-serverless/templates/starter/` و `serverless_rich_lib.js` |
 
----
-
-## استفاده از اسکریپت‌های پایتون
-
-اسکریپت‌های داخل `skills/telegram-skills-bot/scripts/` وابستگی خارجی ندارند و با کتابخانه استاندارد پایتون ۳ کار می‌کنند.
-
-### ۱. اعتبارسنجی پیش از ارسال (`converter.py`)
-
-ارسال ساختار اشتباه به تلگرام موجب خطای ۴۰۰ می‌شود. اسکریپت `converter.py` کاراکترها، محدودیت‌های جدول، بسته‌شدن تگ‌ها و مجاز بودن آن‌ها را پیش از ارسال بررسی می‌کند:
+### ۴. ساخت بسته‌های زیپ اسکیل‌ها
 
 ```bash
-# اعتبارسنجی قالب یک پیام معمولی
-python skills/telegram-skills-bot/scripts/converter.py skills/telegram-skills-bot/scripts/templates/invoice_receipt.html
-
-# اعتبارسنجی پیش‌نویس استریم (مجاز دانستن تگ tg-thinking)
-python skills/telegram-skills-bot/scripts/converter.py skills/telegram-skills-bot/scripts/templates/ai_streaming_draft.html --draft
-```
-
-### ۲. ارسال و مدیریت پیام از خط فرمان (`publish.py`)
-
-با `publish.py` می‌توانید انواع پیام‌ها را به بات ارسال کنید:
-
-```bash
-# ارسال پیام کامل و دائمی به چت یا کانال
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "@channel_id" -f skills/telegram-skills-bot/scripts/templates/invoice_receipt.html
-
-# ارسال پیش‌نویس استریم زنده (با شناسه درفت و طول عمر ۳۰ ثانیه)
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "123456789" -f skills/telegram-skills-bot/scripts/templates/ai_streaming_draft.html --draft --draft-id 101
-
-# ویرایش یک پیام فرستاده‌شده قبلی
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "123456789" -f skills/telegram-skills-bot/scripts/templates/rates_dashboard.html --edit 98765
-
-# ثبت واکنش (ایموجی ری‌اکشن) روی پیام
-python skills/telegram-skills-bot/scripts/publish.py -t "BOT_TOKEN" -c "123456789" -m 98765 --react "👍"
-```
-
-### ۳. فراخوانی از داخل کدهای پایتون
-
-توابع ارسال را می‌توانید مستقیماً داخل پروژه‌های خود ایمپورت کنید:
-
-```python
-import sys
-sys.path.append("skills/telegram-skills-bot/scripts")
-from publish import send_telegram_rich_message
-
-response = send_telegram_rich_message(
-    bot_token="YOUR_BOT_TOKEN",
-    chat_id=123456789,
-    content="<h1>تایید ثبت سفارش</h1><p>پرداخت شما با موفقیت انجام شد.</p>",
-    content_type="html",
-    is_rtl=True
-)
-
-if response.get("ok"):
-    print("پیام تحویل داده شد. شناسه:", response["result"]["message_id"])
-else:
-    print("خطا در ارسال:", response.get("description"))
+python3 package.py
+# خروجی: dist/telegram-bot-messaging-skill.zip و dist/telegram-serverless-skill.zip
 ```
 
 ---
 
-## میزبانی سرورلس تلگرام (`tgcloud`)
+## قالب‌های آماده (۱۳ نمونه اعتبارسنجی‌شده)
 
-تلگرام قابلیتی برای اجرای کد بات‌ها روی سرورهای ابری خود بدون نیاز به اجاره سرور فراهم کرده است. کدها در رانتایم‌های ایزوله V8 اجرا می‌شوند و دیتابیس داخلی SQLite نیز در همان بستر در دسترس است.
-
-### راه‌اندازی سریع
-
-1. در ربات [@BotFather](https://t.me/BotFather) بخش Serverless را فعال کنید (`/mybots` سپس رفتن به Bot Settings > Serverless > Turn On) و توکن دسترسی CLI را بردارید.
-2. با ابزار رسمی، یک پروژه جدید بسازید (به نودجی‌اس نسخه ۱۸ یا بالاتر نیاز دارید):
-   ```bash
-   npm create @tgcloud/bot my-bot
-   cd my-bot
-   ```
-3. لاگین در سامانه ابری:
-   ```bash
-   npx tgcloud login
-   ```
-4. کتابخانه کمکی پیام‌های غنی را در پروژه کپی کنید:
-   ```bash
-   cp ../skills/telegram-serverless/templates/serverless_rich_lib.js tgcloud/lib/rich.js
-   ```
-5. هندلر پیام را به صورت محلی اجرا و تست کرده و سپس دپلوی کنید:
-   ```bash
-   npx tgcloud run handlers/message '{ "chat": { "id": 1 }, "text": "سلام" }'
-   npx tgcloud push
-   npx tgcloud migrate
-   ```
-
-### نکات رانتایم سرورلس
-
-- هندلرها در محیط سبک V8 اجرا می‌شوند؛ دسترسی مستقیم به سیستم فایل یا ماژول‌های نصبی npm خارجی وجود ندارد.
-- در ایمپورت‌های محلی جاوااسکریپت، نوشتن پسوند `.js` الزامی است (مانند `import { rich } from '../lib/rich.js'`).
-- پایگاه داده داخلی SQLite از طریق متد ناهمگام در دسترس است: `await db.query(...)`.
-- در تعریف شمای دیتابیس نباید از تعریف مستقیم کلید خارجی (`.references()`) استفاده شود زیرا در نگاشت فعلی پشتیبانی نمی‌شود.
-- برای استریمینگ خروجی هوش مصنوعی به کاربر، داده‌های استریم مستقیماً به حلقه `sendRichMessageDraft` فرستاده می‌شوند بدون آنکه به محدودیت نرخ ادیت پیام (`editMessageText`) برخورد کنند.
+در مسیر `skills/telegram-bot-messaging/scripts/templates/`:
+- **پیام‌های غنی HTML:** `invoice_receipt.html`، `ecommerce_product.html`، `coupon_card.html`، `rates_dashboard.html`، `ai_report.html`، `ephemeral_callback_reply.html`، `ton_bank_card.html`
+- **پیش‌نویس استریم (`--draft`):** `ai_streaming_draft.html`
+- **پیام‌های غنی Markdown:** `article_fa.md`، `scientific_paper.md`، `quote_rich_message.md`
+- **بلوک‌های JSON (`--blocks`):** `blocks_example.json`
+- **ویجت HTML (`--widget`، فقط سرور تست):** `widget.html`
 
 ---
 
-## نکات کلیدی و محدودیت‌های تلگرام
+## ساختار مخزن
 
-رعایت نکردن هر یک از موارد زیر باعث برگشت خطای HTTP 400 از سمت تلگرام خواهد شد:
-
-- در بدنه `InputRichMessage` فقط یکی از سه فیلد `html`، `markdown` یا `blocks` باید مقداردهی شود. فرستادن هم‌زمان دو فرمت موجب رد شدن درخواست می‌شود.
-- دکمه‌ها حتماً باید داخل `<tg-button-row>` و با تگ `<tg-button>` تعریف شوند. تگ معمولی HTML یعنی `<button>` ناشناخته است. هر ردیف حداکثر ۸ دکمه می‌پذیرد و نگه داشتن کل پیام در حداکثر ۱۰ ردیف دکمه برای خوانایی توصیه می‌شود؛ محدودیت رسمی برای تعداد ردیف‌ها وجود ندارد.
-- تگ `<tg-thinking>` منحصراً مخصوص پیش‌نویس‌های استریمینگ (`sendRichMessageDraft`) است. استفاده از آن در متد پیام دائمی `sendRichMessage` مجاز نیست.
-- استایل دکمه `style="link"` فقط برای دکمه‌های نوع `callback_data` پشتیبانی می‌شود و نباید روی دکمه‌های نوع `url` یا `web_app` قرار گیرد.
-- دکمه‌های نوع `web_app` فقط در گفت‌وگوهای دونفره و خصوصی با ربات کار می‌کنند و در کانال‌ها یا گروه‌ها عمل نخواهند کرد.
-- همواره داده‌های ورودی کاربر را پیش از قرار دادن در رشته HTML فراردهی (Escape) کنید (`&`, `<`, `>`, `"`) تا ساختار پیام آسیب نبیند.
-- برای متون فارسی حتماً فیلد `"is_rtl": true` را بفرستید تا چیدمان ستون‌ها و جهت پاراگراف‌ها در اپلیکیشن درست بماند.
+```text
+telegram-skills-bot/
+├── skills/
+│   ├── telegram-bot-messaging/   # SKILL.md, references/, scripts/, templates/
+│   └── telegram-serverless/      # SKILL.md, references/serverless.md, templates/
+├── install/                      # install.sh, install.ps1, install.bat
+├── docs/                         # install.md, QUICK_START.txt, Rich Messages.md, plans/
+├── package.py                    # ساخت بسته‌های dist/*-skill.zip
+├── CHANGELOG.md                  # تاریخچه تغییرات و راهنمای مهاجرت
+├── REVIEW_REPORT.md              # گزارش کامل بازبینی و بازسازی مطابق Bot API 10.5
+└── LICENSE                       # مجوز MIT
+```
 
 ---
 
 ## مجوز
 
-این پروژه تحت مجوز [MIT](LICENSE) منتشر شده است.
+MIT — فایل [LICENSE](LICENSE) را ببینید.

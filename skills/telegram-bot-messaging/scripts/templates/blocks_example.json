@@ -1,0 +1,63 @@
+{
+  "blocks": [
+    {
+      "type": "heading",
+      "size": 1,
+      "text": "Weekly Report"
+    },
+    {
+      "type": "paragraph",
+      "text": "Summary of this week in one paragraph."
+    },
+    {
+      "type": "table",
+      "caption": "Key metrics",
+      "is_bordered": true,
+      "is_compact": true,
+      "is_striped": true,
+      "cells": [
+        [
+          { "is_header": true, "text": "Metric", "align": "left", "valign": "middle" },
+          { "is_header": true, "text": "Value", "align": "right", "valign": "middle" }
+        ],
+        [
+          { "text": "Users", "align": "left", "valign": "middle" },
+          { "text": "1,204", "align": "right", "valign": "middle" }
+        ],
+        [
+          { "text": "Errors", "align": "left", "valign": "middle" },
+          { "text": "3", "align": "right", "valign": "middle" }
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "has_checkbox": true,
+          "is_checked": true,
+          "blocks": [{ "type": "paragraph", "text": "Deploy v2.1" }]
+        },
+        {
+          "has_checkbox": true,
+          "is_checked": false,
+          "blocks": [{ "type": "paragraph", "text": "Update docs" }]
+        }
+      ]
+    },
+    {
+      "type": "expandable_blockquote",
+      "credit": "Weekly Report",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In Bot API 10.5, expandable_blockquote takes 'blocks' (arbitrary nested blocks), not 'text'."
+        },
+        {
+          "type": "paragraph",
+          "text": "Old payloads using 'text' on expandable_blockquote are rejected in Bot API 10.5."
+        }
+      ]
+    }
+  ]
+}

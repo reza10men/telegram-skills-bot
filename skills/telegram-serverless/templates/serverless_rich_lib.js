@@ -1,100 +1,100 @@
 // ============================================================================
 // tgcloud/lib/rich.js — Telegram Rich Messages helpers for Telegram Serverless
 // ----------------------------------------------------------------------------
-// Drop this into a Serverless project's `lib/` folder and import it from your
-// handlers and endpoints. It encodes the hard rules from SKILL.md §2 as code so
-// a programmatically-built payload cannot silently violate them.
+// Drop this into a Serverless project's `tgcloud/lib/` folder and import it
+// from your handlers and endpoints. Encodes the hard rules from
+// `telegram-bot-messaging` SKILL.md §2 as runtime guards.
 //
-// Layout:
-//   tgcloud/
-//   ├─ lib/rich.js      ← this file
-//   ├─ handlers/message.js
-//   └─ schema.js
-//
-// Reminder: the runtime has NO filesystem and NO npm packages. Templates are
-// functions in lib/, never files read from disk, and every db call is async.
+// Runtime constraints: NO filesystem, NO npm packages, relative imports MUST
+// include `.js`, and every `db` call is async.
 // ============================================================================
 
 import { api } from 'sdk';
 
-// ── Limits (SKILL.md §2, rules 3 & 8) ───────────────────────────────────────
-export const MAX_CHARS  = 32768;   // Telegram hard limit (UTF-8 chars)
-export const SAFE_CHARS = 8000;    // beyond this, desktop clients truncate silently
+// ── Limits (Bot API 10.1–10.5) ──────────────────────────────────────────────
+export const MAX_CHARS  = 32768; // Official Telegram hard limit (rendered UTF-8 chars)
+export const SAFE_CHARS = 8000;  // Unofficial skill heuristic (NOT an official Telegram limit)
 
-// ── HTML escaping (SKILL.md §2 — inject only escaped values) ────────────────
-// Serverless has no template engine guarding your markup. An un-escaped `<` in
-// user data corrupts the document, and an injected `<tg-button url="...">` is a
-// live phishing link inside your own message.
+// ── HTML escaping (always escape user-supplied data before interpolating) ───
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// ── RTL detection (SKILL.md §2, rule 10) ────────────────────────────────────
-// Persian, Arabic, Hebrew, Urdu. Mandatory for is_rtl — more critical here than
-// in hand-authored content, because nothing human reviews a generated payload.
-const RTL_CHARS = /[֐-׿؀-ۿ܀-ݏݐ-ݿﭐ-﷿ﹰ-﻿]/g;
+// ── RTL detection (threshold = 1, matching converter.py) ────────────────────
+// Covers Hebrew, Arabic, Persian, and Urdu Unicode blocks.
+const RTL_CHARS = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
 export function needsRtl(text) {
-  return (String(text).match(RTL_CHARS)?.length ?? 0) > 10;
+  return RTL_CHARS.test(String(text ?? ''));
 }
 
-// ── Payload validation (SKILL.md §2) ────────────────────────────────────────
+// ── Payload validation ──────────────────────────────────────────────────────
 /**
  * Validate content destined for a Rich Message.
  * @throws {Error} on a violation that would produce HTTP 400 or broken rendering.
  */
 export function assertRichContent(content, { type = 'html', isDraft = false } = {}) {
-  const chars = [...String(content)].length;          // code points, not UTF-16 units
+  const str = String(content ?? '');
+
+  // Rule 1: exactly ONE of html | markdown | blocks
+  if (!['html', 'markdown'].includes(type)) {
+    throw new Error('type must be "html" or "markdown"; for blocks, call api.sendRichMessage directly (Rule 1)');
+  }
+
+  // Rule 3: rendered character count (strip HTML tags for HTML mode)
+  const rendered = type === 'html' ? str.replace(/<[^>]+>/g, '') : str;
+  const chars = [...rendered].length;
   if (chars > MAX_CHARS) {
-    throw new Error(`Rich content is ${chars} chars, over the ${MAX_CHARS} hard limit (rule 3)`);
+    throw new Error(`Rich content is ${chars} chars, over the ${MAX_CHARS} hard limit (Rule 3)`);
   }
   if (chars > SAFE_CHARS) {
-    console.warn(`[rich] ${chars} chars exceeds the ${SAFE_CHARS} safe threshold — wrap supplementary content in <details> to avoid desktop truncation (rule 3)`);
+    console.warn(`[rich] ${chars} chars exceeds the ${SAFE_CHARS}-char skill heuristic — wrap secondary sections in <details>`);
   }
 
-  // Rule 2: <tg-thinking> is drafts-only.
-  if (!isDraft && /<tg-thinking>/i.test(content)) {
-    throw new Error('<tg-thinking> is permitted only in sendRichMessageDraft, never in sendRichMessage (rule 2)');
+  // Rule 2: <tg-thinking> is drafts-only
+  if (!isDraft && /<tg-thinking[\s>]/i.test(str)) {
+    throw new Error('<tg-thinking> is permitted ONLY in sendRichMessageDraft, never in sendRichMessage (Rule 2)');
   }
 
-  // Rule 4: never standard web <button>.
-  if (/<button[\s>/]/i.test(content)) {
-    throw new Error('Use <tg-button> inside <tg-button-row>, never a standard web <button> (rule 4)');
+  // Rule 4: never standard web <button>
+  if (/<button[\s>/]/i.test(str)) {
+    throw new Error('Use <tg-button> inside <tg-button-row> or <p>, never standard HTML <button> (Rule 4)');
   }
 
-  // Rule 6: style="link" is strictly restricted to type="callback_data".
-  for (const [tag] of String(content).matchAll(/<tg-button\b[^>]*>/gi)) {
-    const type  = tag.match(/\btype="([^"]*)"/)?.[1];
-    const style = tag.match(/\bstyle="([^"]*)"/)?.[1];
-    if (style === 'link' && type !== 'callback_data') {
-      throw new Error(`style="link" is valid only on type="callback_data" — found type="${type}" (rule 6)`);
+  // Rule 5: style="link" is strictly restricted to type="callback_data"
+  for (const [tag] of str.matchAll(/<tg-button\b[^>]*>/gi)) {
+    const btnType  = tag.match(/\btype=["']([^"']*)["']/i)?.[1]?.toLowerCase();
+    const btnStyle = tag.match(/\bstyle=["']([^"']*)["']/i)?.[1]?.toLowerCase();
+    if (btnStyle === 'link' && btnType !== 'callback_data') {
+      throw new Error(`style="link" is valid ONLY on type="callback_data" — found type="${btnType}" (Rule 5)`);
     }
   }
 
-  // Rule 3 + 1: exactly ONE of html | markdown | blocks, so type is single-valued.
-  if (!['html', 'markdown'].includes(type)) {
-    throw new Error(`type must be "html" or "markdown"; for blocks, call api.sendRichMessage directly (rule 1)`);
-  }
-
-  // Rule 8: boolean table attributes only, and max 20 columns.
+  // Rule 8: boolean table attributes & max 20 columns (accounting for colspan)
   if (type === 'html') {
-    if (/<table(?![^>]*\bbordered\b)[^>]*>/i.test(content)) {
-      console.warn('[rich] <table> without `bordered` — use boolean attributes: <table bordered striped compact> (rule 8)');
+    if (/\bis_(?:bordered|striped|compact)\s*=/i.test(str)) {
+      console.warn('[rich] Use HTML boolean attributes (<table bordered striped compact>) instead of JSON keys (Rule 8)');
     }
-    for (const [row] of String(content).matchAll(/<tr\b[\s\S]*?<\/tr>/gi)) {
-      const cols = (row.match(/<(?:td|th)\b/gi) ?? []).length;
-      if (cols > 20) console.warn(`[rich] table row has ${cols} columns, over the 20-column maximum (rule 8)`);
+    for (const [row] of str.matchAll(/<tr\b[\s\S]*?<\/tr>/gi)) {
+      let cols = 0;
+      for (const [cell] of row.matchAll(/<(?:td|th)\b[^>]*>/gi)) {
+        const span = Number(cell.match(/\bcolspan=["'](\d+)["']/i)?.[1] ?? 1);
+        cols += Number.isFinite(span) && span > 0 ? span : 1;
+      }
+      if (cols > 20) {
+        throw new Error(`Table row has ${cols} columns, over Telegram's 20-column hard limit (Rule 8)`);
+      }
     }
   }
   return chars;
 }
 
-// ── InputRichMessage builder (SKILL.md §4) ──────────────────────────────────
+// ── InputRichMessage builder ────────────────────────────────────────────────
 export function rich(content, { type = 'html', isRtl, isDraft = false, skipEntityDetection = false } = {}) {
   assertRichContent(content, { type, isDraft });
 
   const msg = { is_rtl: isRtl ?? needsRtl(content) };
-  msg[type] = content;                                   // single-mode payload (rule 1)
+  msg[type] = content;
   if (skipEntityDetection) msg.skip_entity_detection = true;
   return msg;
 }
@@ -109,10 +109,11 @@ export async function sendRich(chatId, content, opts = {}) {
     disable_notification: opts.silent ?? false,
     protect_content: opts.protect ?? false,
     ...(opts.threadId ? { message_thread_id: opts.threadId } : {}),
+    ...(opts.replyMarkup ? { reply_markup: opts.replyMarkup } : {}),
   });
 }
 
-/** sendRichMessageDraft — ephemeral 30s preview. <tg-thinking> is legal here only. */
+/** sendRichMessageDraft — ephemeral ~30s preview. <tg-thinking> is legal here only. */
 export async function sendDraft(chatId, draftId, content, opts = {}) {
   return api.sendRichMessageDraft({
     chat_id: chatId,
@@ -124,9 +125,7 @@ export async function sendDraft(chatId, draftId, content, opts = {}) {
 }
 
 /**
- * Stream a sequence of partial documents into one animated draft, then persist.
- * Reusing a single draft_id is what produces the smooth animation.
- * Drafts are ephemeral (rule 7) — the final sendRichMessage is not optional.
+ * Stream partial documents into one animated draft, then persist via sendRichMessage.
  */
 export async function streamRich(chatId, draftId, chunks, finalize = {}) {
   let latest = '';
@@ -135,12 +134,11 @@ export async function streamRich(chatId, draftId, chunks, finalize = {}) {
     await sendDraft(chatId, draftId, latest, finalize).catch((e) =>
       console.warn('[rich] draft update dropped:', e.description ?? e.message));
   }
-  // Strip thinking before persisting (rule 2).
-  const finalHtml = latest.replace(/<tg-thinking>[\s\S]*?<\/tg-thinking>/gi, '');
+  const finalHtml = latest.replace(/<tg-thinking\b[^>]*>[\s\S]*?<\/tg-thinking>/gi, '');
   return sendRich(chatId, finalHtml, finalize);
 }
 
-// ── Level 0: reactions (references/decision_matrix.md) ──────────────────────
+// ── Level 0: reactions ──────────────────────────────────────────────────────
 export async function react(chatId, messageId, emoji = '👍') {
   return api.setMessageReaction({
     chat_id: chatId,
@@ -149,8 +147,7 @@ export async function react(chatId, messageId, emoji = '👍') {
   });
 }
 
-// ── Templates ───────────────────────────────────────────────────────────────
-// lib/ replaces scripts/templates/ — a template is a function, not a file.
+// ── Templates (functions in lib/ replace static template files) ─────────────
 
 export const invoice = ({ id, items, total }) => `
 <h1>🧾 Official Invoice #<code>${esc(id)}</code></h1>
@@ -182,11 +179,11 @@ export const invoice = ({ id, items, total }) => `
   </ul>
 </details>
 <hr/>
+<footer>Enterprise Digital Services — Instant Cloud Delivery</footer>
 <tg-button-row align="center">
-  <tg-button type="url" style="success" url="https://t.me/Shop_Bot?start=order_${esc(id)}">📦 Track My Order</tg-button>
+  <tg-button type="url" style="success" url="https://t.me/ExampleShopBot?start=order_${esc(id)}">📦 Track My Order</tg-button>
   <tg-button type="copy_text" style="primary" text="${esc(id)}">📋 Copy Invoice ID</tg-button>
-</tg-button-row>
-<footer>Enterprise Digital Services — Instant Cloud Delivery</footer>`;
+</tg-button-row>`;
 
 export const rates = ({ syncedAt, rows }) => `
 <h2>⚡️ Live Market Exchange Rates</h2>

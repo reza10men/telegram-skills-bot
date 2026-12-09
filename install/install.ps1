@@ -1,6 +1,6 @@
 # ==============================================================================
-# Telegram Skills Installer for Windows PowerShell
-# Installs both telegram-skills-bot and telegram-serverless skills
+# Telegram Bot Skills Installer for Windows PowerShell
+# Installs both telegram-bot-messaging and telegram-serverless skills
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"
@@ -11,20 +11,23 @@ if (-not $scriptDir) { $scriptDir = (Get-Location).Path }
 $projectRoot = Split-Path -Parent $scriptDir
 $claudeSkillsDir = Join-Path $env:USERPROFILE ".claude\skills"
 
-$botTarget = Join-Path $claudeSkillsDir "telegram-skills-bot"
+$botTarget = Join-Path $claudeSkillsDir "telegram-bot-messaging"
 $serverlessTarget = Join-Path $claudeSkillsDir "telegram-serverless"
+$legacyBotTarget = Join-Path $claudeSkillsDir "telegram-skills-bot"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "Installing Telegram Skills into Claude Code..." -ForegroundColor Green
+Write-Host "Installing Telegram Bot Skills into Claude Code..." -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 1. Install telegram-skills-bot
-$botSource = Join-Path $projectRoot "skills\telegram-skills-bot"
+# 1. Install telegram-bot-messaging
+$botSource = Join-Path $projectRoot "skills\telegram-bot-messaging"
 if (Test-Path $botSource) {
-    Write-Host "[*] Installing telegram-skills-bot..." -ForegroundColor Yellow
+    Write-Host "[*] Installing telegram-bot-messaging..." -ForegroundColor Yellow
     if (-not (Test-Path $botTarget)) { New-Item -ItemType Directory -Path $botTarget -Force | Out-Null }
     Copy-Item -Path "$botSource\*" -Destination $botTarget -Recurse -Force
     Write-Host "[OK] Installed to: $botTarget" -ForegroundColor Green
+} else {
+    throw "Missing source directory: $botSource"
 }
 
 # 2. Install telegram-serverless
@@ -34,25 +37,35 @@ if (Test-Path $serverlessSource) {
     if (-not (Test-Path $serverlessTarget)) { New-Item -ItemType Directory -Path $serverlessTarget -Force | Out-Null }
     Copy-Item -Path "$serverlessSource\*" -Destination $serverlessTarget -Recurse -Force
     Write-Host "[OK] Installed to: $serverlessTarget" -ForegroundColor Green
+} else {
+    throw "Missing source directory: $serverlessSource"
 }
 
-# 3. Run self-test on rich-messages validator
+if (Test-Path $legacyBotTarget) {
+    Write-Host "[NOTE] Legacy folder detected at $legacyBotTarget. Remove it to avoid duplicate skill loading." -ForegroundColor Yellow
+}
+
+# 3. Run self-test on validator
 try {
     $pythonCmd = (Get-Command python -ErrorAction SilentlyContinue).Source
     if ($pythonCmd -and (Test-Path $botTarget)) {
-        Write-Host "Running self-test validator..." -ForegroundColor Yellow
+        Write-Host "[*] Running self-test validator..." -ForegroundColor Yellow
         $validatorPath = Join-Path $botTarget "scripts\converter.py"
         $templatePath = Join-Path $botTarget "scripts\templates\invoice_receipt.html"
         & python $validatorPath $templatePath | Out-Null
-        Write-Host "[OK] Self-test passed successfully!" -ForegroundColor Green
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "[OK] Self-test passed successfully!" -ForegroundColor Green
+        } else {
+            Write-Host "[WARN] Self-test returned exit code $LASTEXITCODE." -ForegroundColor Yellow
+        }
     }
 } catch {
-    # Non-blocking
+    Write-Host "[WARN] Self-test skipped: $($_.Exception.Message)" -ForegroundColor Yellow
 }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "[SUCCESS] Skills installed successfully in Claude Code!" -ForegroundColor Green
 Write-Host "Available skills:" -ForegroundColor White
-Write-Host "  /telegram-skills-bot  (Canvas, GFM tables, LaTeX, buttons, AI drafts)" -ForegroundColor Gray
+Write-Host "  /telegram-bot-messaging  (Bot API 10.5: Rich Messages, buttons, streaming, ephemeral, settings)" -ForegroundColor Gray
 Write-Host "  /telegram-serverless     (tgcloud CLI, V8 handlers, endpoints, SQLite)" -ForegroundColor Gray
 Write-Host "==========================================================" -ForegroundColor Cyan

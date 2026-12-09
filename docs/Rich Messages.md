@@ -44,7 +44,7 @@
 
 ### ۲.۲. مواردی که مجاز نیست و پشتیبانی نمی‌شود (What CANNOT be done)
 1. **ممنوعیت ترکیب شیوه‌های ورودی در `InputRichMessage`:** شیء ارسالی باید **دقیقاً یکی** از فیلدهای `html`، `markdown` یا `blocks` را داشته باشد. ارسال همزمان دو یا سه مورد منجر به خطای اعتبارسنجی ۴۰۰ می‌شود.
-2. **عدم پشتیبانی از آپلود فایل جدید در استریم درفت و ادیت:** در متد `sendRichMessageDraft` و در هنگام ادیت پیام (`editMessageText`) با `rich_message`، امکان آپلود مستقیم فایل جدید از طریق فرم چندبخشی (multipart/form-data) یا دانلود مستقیم تلگرام از URL وجود ندارد؛ باید منحصراً از شناسه‌های فایل قبلی (`tg://photo?id=...`) استفاده شود.
+2. **محدودیت آپلود فایل در ادیت پیام‌های اینلاین (`inline_message_id`):** در `editMessageText` با `inline_message_id` (و در `sendRichMessageDraft`)، امکان آپلود مستقیم فایل جدید از طریق `attach://` یا دانلود مستقیم از URL وجود ندارد و باید از `file_id` قبلی (`tg://photo?id=...`) استفاده شود. در ادیت پیام‌های عادی چت (`chat_id` + `message_id`) این محدودیت اعمال نمی‌شود.
 3. **محدودیت بلوک تفکر (`<tg-thinking>`):** این تگ و بلوک فقط و فقط در متد استریم موقت `sendRichMessageDraft` مجاز است. ارسال آن در پیام نهایی `sendRichMessage` اکیداً ممنوع بوده و ریجکت می‌شود.
 4. **عدم پارس مارک‌داون درون تگ‌های بلوکی HTML:** مارک‌داون درون تگ‌های بلوکی HTML کار نمی‌کند، به استثنای سه تگ: `<details>`، `<tg-collage>` و `<tg-slideshow>`. در سایر بخش‌های حالت HTML باید از تگ‌های مجاز HTML استفاده کرد.
 5. **محدودیت استایل پیوند (`style="link"`):** استایل `"link"` (دکمه متنی بدون کادر) منحصراً برای دکمه‌های نوع `callback_data` معتبر است و برای دکمه‌های URL یا وب‌اپ مجاز نیست.
@@ -149,7 +149,7 @@
 **پارامترهای متد:**
 | پارامتر | نوع داده | الزامی؟ | توضیحات |
 | :--- | :--- | :--- | :--- |
-| `chat_id` | Integer یا String | بله | شناسه چت یا `@username` کانال/گروه مقصد |
+| `chat_id` | Integer یا String | مشروط | الزامی مگر هنگام ارسال پاسخ موقت (`ephemeral_parameters.callback_query_id` در 10.4+) |
 | `rich_message` | `InputRichMessage` | بله | شیء حاوی ساختار پیام غنی |
 | `business_connection_id` | String | خیر | شناسه اتصال بیزینس در صورت ارسال از طرف اکانت تجاری |
 | `message_thread_id` | Integer | خیر | شناسه تاپیک در سوپرگروه‌های دارای تاپیک |
@@ -272,10 +272,10 @@ interface InputRichMessage {
 
 ```javascript
 const invoicePayload = {
-  chat_id: 1617904234,
+  chat_id: 123456789,
   rich_message: {
     html: `
-      <h1>🧾 رسید رسمی سفارش دلیوان شاپ</h1>
+      <h1>🧾 رسید رسمی سفارش فروشگاه نمونه</h1>
       <p>مشتری گرامی، سفارش شما با موفقیت در سیستم ثبت گردید.</p>
       
       <table bordered striped compact>
@@ -313,12 +313,12 @@ const invoicePayload = {
 
       <hr/>
 
-      <tg-button-row align="center">
-        <tg-button type="url" style="success" url="https://t.me/DelivaanShop_Bot?start=orders">📦 مشاهده سفارشات من</tg-button>
-        <tg-button type="url" style="primary" url="tg://user?id=1617904234">💬 پشتیبانی مستقیم</tg-button>
-      </tg-button-row>
+      <footer>فروشگاه نمونه — سریع‌ترین سامانه خدمات دیجیتال و پریمیوم</footer>
 
-      <footer>دلیوان شاپ — سریع‌ترین سامانه خدمات دیجیتال و پریمیوم</footer>
+      <tg-button-row align="center">
+        <tg-button type="url" style="success" url="https://t.me/ExampleShopBot?start=orders">📦 مشاهده سفارشات من</tg-button>
+        <tg-button type="url" style="primary" url="tg://user?id=123456789">💬 پشتیبانی مستقیم</tg-button>
+      </tg-button-row>
     `,
     is_rtl: true
   }
@@ -372,11 +372,11 @@ const ratesPayload = {
         </tr>
       </table>
 
-      <tg-button-row align="center">
-        <tg-button type="url" style="success" url="https://t.me/DelivaanShop_Bot">👑 خرید آنی پریمیوم و جمینای</tg-button>
-      </tg-button-row>
+      <footer>محاسبه خودکار: فروشگاه نمونه</footer>
 
-      <footer>محاسبه خودکار: دلیوان شاپ</footer>
+      <tg-button-row align="center">
+        <tg-button type="url" style="success" url="https://t.me/ExampleShopBot">👑 خرید آنی پریمیوم و جمینای</tg-button>
+      </tg-button-row>
     `,
     is_rtl: true
   }
@@ -453,12 +453,12 @@ const couponCardPayload = {
   chat_id: adminChatId,
   rich_message: {
     html: `
-      <h2>🎟 مشخصات کد تخفیف: <code>DELIVAAN20</code></h2>
+      <h2>🎟 مشخصات کد تخفیف: <code>SAVE20</code></h2>
       <blockquote>مدیریت وضعیت، درصد، سقف مصرف، زمان اعتبار و مشخصات کوپن</blockquote>
 
       <table bordered compact striped>
       <tr><th align="center">شاخص</th><th align="center">مقدار</th></tr>
-      <tr><td align="center">🎟 کد تخفیف</td><td align="center"><code>DELIVAAN20</code></td></tr>
+      <tr><td align="center">🎟 کد تخفیف</td><td align="center"><code>SAVE20</code></td></tr>
       <tr><td align="center">📊 وضعیت فعلی</td><td align="center">🟢 فعال و آماده استفاده</td></tr>
       <tr><td align="center">📉 درصد تخفیف</td><td align="center"><b>20%</b></td></tr>
       <tr><td align="center">🎯 محصول مجاز</td><td align="center">کل فروشگاه (پریمیوم و جمینای)</td></tr>
@@ -470,9 +470,13 @@ const couponCardPayload = {
       </table>
 
       <aside>🔗 <b>لینک ورود مستقیم با تخفیف:</b>
-      <code>https://t.me/DelivaanShop_Bot?start=c_DELIVAAN20</code><cite>دلیوان شاپ</cite></aside>
+      <code>https://t.me/ExampleShopBot?start=c_SAVE20</code><cite>فروشگاه نمونه</cite></aside>
 
       <footer>جهت اعمال تغییرات روی این کد، دکمه‌های زیر را لمس فرمایید.</footer>
+      <tg-button-row align="center">
+        <tg-button type="callback" style="primary" data="coupon:edit:SAVE20">✏️ ویرایش کد</tg-button>
+        <tg-button type="callback" style="danger" data="coupon:disable:SAVE20">⛔ غیرفعال‌سازی</tg-button>
+      </tg-button-row>
     `,
     is_rtl: true
   }
@@ -481,7 +485,7 @@ const couponCardPayload = {
 
 ---
 
-## ۸. چک‌لیست کاربردهای راهبردی در دلیوان شاپ (Strategic Delivaan Roadmap)
+## ۸. چک‌لیست کاربردهای راهبردی در فروشگاه نمونه (Strategic Store Bot Roadmap)
 
 وقتی زمان پیاده‌سازی این قابلیت در ربات‌های فروشگاه و مدیریت فرا برسد، بخش‌های زیر بیشترین بهره‌وری را از آن خواهند داشت:
 
@@ -497,4 +501,4 @@ const couponCardPayload = {
 
 ## ۹. جمع‌بندی (Conclusion)
 
-قابلیت **Rich Messages تلگرام** ابزاری است که مرز میان «پیام‌رسان متنی» و «اپلیکیشن بومی» را کم‌رنگ می‌کند. با بهره‌گیری از این مستند مرجع، در هر مرحله از توسعه ربات‌های فروشگاه و ادمین دلیوان شاپ می‌توان بدون نیاز به جستجو در منابع خارجی، دقیق‌ترین ساختارها را با حداکثر سازگاری، سرعت رندرینگ بالا و رعایت تمام استانداردهای فنی Bot API پیاده‌سازی نمود.
+قابلیت **Rich Messages تلگرام** ابزاری است که مرز میان «پیام‌رسان متنی» و «اپلیکیشن بومی» را کم‌رنگ می‌کند. با بهره‌گیری از این مستند مرجع، در هر مرحله از توسعه ربات‌های فروشگاه و ادمین فروشگاه نمونه می‌توان بدون نیاز به جستجو در منابع خارجی، دقیق‌ترین ساختارها را با حداکثر سازگاری، سرعت رندرینگ بالا و رعایت تمام استانداردهای فنی Bot API پیاده‌سازی نمود.

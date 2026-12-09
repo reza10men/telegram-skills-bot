@@ -17,24 +17,30 @@ import { api, db } from 'sdk';
 import { sql } from 'sdk/db';
 import { users } from '../schema.js';
 
+const escHtml = (s) =>
+  String(s ?? '').replace(/[&<>"]/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 export default async function (message, ctx) {
   const chatId = message.chat.id;
   const from = message.from;
 
-  // Skip updates without sender info (e.g. channel posts routed to message)
+  // Skip updates without sender info (e.g. channel posts)
   if (!from) return;
+
+  const fullName = [from.first_name, from.last_name].filter(Boolean).join(' ') || 'Anonymous';
 
   // Upsert user profile in platform-managed SQLite
   await db.insert(users)
     .values({
       tgId: from.id,
-      name: [from.first_name, from.last_name].filter(Boolean).join(' ') || 'Anonymous',
+      name: fullName,
       lang: from.language_code || 'en',
     })
     .onConflictDoUpdate({
       target: users.tgId,
       set: {
-        name: [from.first_name, from.last_name].filter(Boolean).join(' ') || 'Anonymous',
+        name: fullName,
         updatedAt: sql`(unixepoch())`,
       },
     })
@@ -42,12 +48,11 @@ export default async function (message, ctx) {
 
   const text = (message.text || '').trim();
 
-  // Command handling
   if (text === '/start') {
     await api.sendMessage({
       chat_id: chatId,
       text: `👋 Hello ${from.first_name || 'friend'}! Welcome to Telegram Serverless.\n\n` +
-            `Your backend is executing inside a lightweight V8 isolate on Telegram's global infrastructure.`,
+            `Your backend is executing inside a lightweight V8 isolate on Telegram's infrastructure.`,
     });
     return;
   }
@@ -55,11 +60,11 @@ export default async function (message, ctx) {
   if (text === '/me') {
     await api.sendMessage({
       chat_id: chatId,
-      text: `👤 *User Info*\n` +
-            `• ID: \`${from.id}\`\n` +
-            `• Name: ${from.first_name}\n` +
-            `• Language: ${from.language_code || 'n/a'}`,
-      parse_mode: 'Markdown',
+      text: `👤 <b>User Info</b>\n` +
+            `• ID: <code>${escHtml(from.id)}</code>\n` +
+            `• Name: ${escHtml(from.first_name || 'Anonymous')}\n` +
+            `• Language: ${escHtml(from.language_code || 'n/a')}`,
+      parse_mode: 'HTML',
     });
     return;
   }

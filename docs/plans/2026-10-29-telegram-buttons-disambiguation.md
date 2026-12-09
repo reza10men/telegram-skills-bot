@@ -2,6 +2,7 @@
 
 > **File Path:** `docs/plans/2026-10-29-telegram-buttons-disambiguation.md`  
 > **Status:** Approved & Completed
+> **Rename Note (2026-12-09):** `skills/telegram-rich-messages/` (later `skills/telegram-skills-bot/`) is now `skills/telegram-bot-messaging/`. This historical plan is preserved as an archive.
 > **Correction 2026-12-04:** Gap 3 and the "monochrome `reply_markup`" claim in this plan are WRONG. Bot API 9.4 (Feb 9, 2026) added `style` (`primary` / `success` / `danger`) to `InlineKeyboardButton` and `KeyboardButton` (official docs, `core.telegram.org/bots/api#inlinekeyboardbutton`). `reply_markup` buttons CAN be coloured; the loss when falling back from Rich is the Rich canvas (tables, drawers, …), not colour. Fixed in `SKILL.md` §6.1, `references/decision_matrix.md` §4.2, `references/troubleshooting.md` §10–11, `references/api_reference.md`. This plan is kept as history — do not re-apply its monochrome claim.
 
 > **Target Modules:** 
